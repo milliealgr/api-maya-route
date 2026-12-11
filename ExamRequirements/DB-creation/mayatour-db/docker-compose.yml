@@ -1,0 +1,17 @@
+services:
+  mysql_db:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mysql_mayaroute
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: mayaroute_db
+    ports:
+      - "3316:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./scripts/mayaroute-db-inserts.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+
+volumes:
+  db_data:

@@ -1,0 +1,192 @@
+Table terminal {
+  id integer [primary key, increment]
+  name varchar [not null, unique]
+}
+
+Table route {
+  id integer [primary key, increment]
+  name varchar [not null]
+}
+
+Table route_stops {
+  id integer [primary key, increment]
+  idRoute integer [not null]
+  idTerminal integer [not null]
+
+  stopNumber integer [not null, check: `stopNumber > 0`]
+  distance decimal [not null, check: `distance >= 0`]
+  arrivalMinutes integer [not null, check: `arrivalMinutes >= 0`]
+  departureMinutes integer [not null, check: `departureMinutes >= arrivalMinutes`]
+}
+
+Table fare {
+  id integer [primary key, increment]
+  idRouteStop integer [not null]
+
+  service varchar [not null, check: `service in ('economy', 'firstClass', 'executive')`]
+  price decimal [not null, check: `price >= 0`]
+}
+
+Table trip {
+  id integer [primary key, increment]
+  idRoute integer [not null]
+
+  departureTime timestamp [not null]
+  arrivalTime timestamp [not null, check: `arrivalTime > departureTime`]
+  service varchar [not null, check: `service in ('economy', 'firstClass', 'executive')`]
+  status varchar [not null, check: `status in ('scheduled', 'canceled')`]
+}
+
+Table trip_stop {
+  id integer [primary key, increment]
+  idTrip integer [not null]
+  idRouteStop integer [not null]
+
+  scheduledArrival timestamp [not null]
+  scheduledDeparture timestamp [not null, check: `scheduledDeparture >= scheduledArrival`]
+  actualArrival timestamp
+  actualDeparture timestamp
+}
+
+Table bus {
+  id integer [primary key, increment]
+
+  seatCount integer [not null, check: `seatCount > 0`]
+  seatLayout varchar [not null]
+  requiredLicenseType varchar [not null]
+  status varchar [not null, check: `status in ('available', 'maintenance')`]
+}
+
+Table driver {
+  id integer [primary key, increment]
+
+  name varchar [not null]
+  licenseType varchar [not null]
+  licenseExpiration date [not null]
+}
+
+Table bus_assignment {
+  id integer [primary key, increment]
+  idTrip integer [not null]
+  idBus integer [not null]
+
+  assignedAt timestamp [not null]
+  releasedAt timestamp
+}
+
+Table driver_assignment {
+  id integer [primary key, increment]
+  idTrip integer [not null]
+  idDriver integer [not null]
+
+  role varchar [not null, check: `role in ('primary', 'relief')`]
+  assignedAt timestamp [not null]
+  releasedAt timestamp
+}
+
+// Platforms
+
+Table platform {
+  id integer [primary key, increment]
+  idTerminal integer [not null]
+
+  name varchar [not null]
+  operation varchar [not null, check: `operation in ('boarding', 'arrival', 'stopover')`]
+  capacity integer [not null, check: `capacity > 0`]
+}
+
+Table platform_assignment {
+  id integer [primary key, increment]
+  idTripStop integer [not null]
+  idPlatform integer [not null]
+
+  scheduledStart timestamp [not null]
+  scheduledEnd timestamp [not null, check: `scheduledEnd > scheduledStart`]
+  actualStart timestamp
+  actualEnd timestamp
+  status varchar [not null, check: `status in ('scheduled', 'occupied', 'released', 'canceled')`]
+}
+
+// Tickets
+
+Table ticket {
+  id integer [primary key, increment]
+  idTrip integer [not null]
+  idOriginStop integer [not null]
+  idDestinationStop integer [not null]
+
+  passenger varchar [not null]
+  seatNumber integer [not null, check: `seatNumber > 0`]
+  discount varchar [not null, check: `discount in ('none', 'student', 'inapam', 'minor', 'roundTrip')`]
+  finalPrice decimal [not null, check: `finalPrice >= 0`]
+  status varchar [not null, check: `status in ('issued', 'confirmed', 'canceled')`]
+  canceledAt timestamp
+}
+
+Table ticket_payment {
+  id integer [primary key, increment]
+  idTicket integer [not null]
+
+  type varchar [not null, check: `type in ('payment', 'refund')`]
+  amount decimal [not null, check: `amount >= 0`]
+  recordedAt timestamp [not null]
+}
+
+Table ticket_change {
+  id integer [primary key, increment]
+  idTicket integer [not null]
+  idPreviousOriginStop integer [not null]
+  idPreviousDestinationStop integer [not null]
+
+  previousSeat integer [not null]
+  changedAt timestamp [not null]
+}
+
+Table luggage {
+  id integer [primary key, increment]
+  idTicket integer [not null]
+
+  description varchar [not null]
+  weight decimal [not null, check: `weight > 0`]
+  status varchar [not null, check: `status in ('checkedIn', 'inTransit', 'unloaded', 'delivered', 'returnPending')`]
+  presentedId integer 
+  deliveredAt timestamp
+}
+
+Table luggage_history {
+  id integer [primary key, increment]
+  idLuggage integer [not null]
+
+  previousStatus varchar [not null]
+  newStatus varchar [not null]
+  changedAt timestamp [not null]
+}
+
+Ref: route.id < route_stops.idRoute
+Ref: terminal.id < route_stops.idTerminal
+Ref: route_stops.id < fare.idRouteStop
+
+Ref: route.id < trip.idRoute
+Ref: trip.id < trip_stop.idTrip
+Ref: route_stops.id < trip_stop.idRouteStop
+
+Ref: trip.id < bus_assignment.idTrip
+Ref: bus.id < bus_assignment.idBus
+Ref: trip.id < driver_assignment.idTrip
+Ref: driver.id < driver_assignment.idDriver
+
+Ref: terminal.id < platform.idTerminal
+Ref: trip_stop.id < platform_assignment.idTripStop
+Ref: platform.id < platform_assignment.idPlatform
+
+Ref: trip.id < ticket.idTrip
+Ref: trip_stop.id < ticket.idOriginStop
+Ref: trip_stop.id < ticket.idDestinationStop
+
+Ref: ticket.id < ticket_payment.idTicket
+Ref: ticket.id < ticket_change.idTicket
+Ref: trip_stop.id < ticket_change.idPreviousOriginStop
+Ref: trip_stop.id < ticket_change.idPreviousDestinationStop
+
+Ref: ticket.id < luggage.idTicket
+Ref: luggage.id < luggage_history.idLuggage
