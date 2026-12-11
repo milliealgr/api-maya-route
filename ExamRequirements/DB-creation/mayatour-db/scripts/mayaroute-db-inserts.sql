@@ -1,7 +1,5 @@
 use mayaroute_db;
 
-start transaction;
-
 insert into terminal (id, name) values
     (1, 'Mid'),
     (2, 'Vall'),
