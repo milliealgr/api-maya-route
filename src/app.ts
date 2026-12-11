@@ -7,6 +7,21 @@ import { apiError, positiveId } from './routes/apiError.js';
 
 const app = express();
 
+app.use('/api', (req, res, next) => {
+    const origin = req.get('Origin');
+    res.vary('Origin');
+    if (origin === 'http://localhost:5500' || origin === 'http://127.0.0.1:5500') {
+        res.set('Access-Control-Allow-Origin', origin);
+        res.set('Access-Control-Allow-Methods', 'POST, PATCH');
+        res.set('Access-Control-Allow-Headers', 'Content-Type');
+        if (req.method === 'OPTIONS') {
+            res.sendStatus(204);
+            return;
+        }
+    }
+    next();
+});
+
 app.use(express.json());
 for (const router of [tripRoutes, ticketRoutes, luggageRoutes]) {
     router.param('id', (req, res, next, id) => {
