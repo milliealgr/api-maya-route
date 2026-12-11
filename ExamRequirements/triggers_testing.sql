@@ -55,4 +55,46 @@ use mayaroute_db;
 
     rollback;
 
--- test 2 - 
+-- test 2 - seat availability by route segment
+    start transaction;
+
+    insert into trip (idRoute, departureTime, arrivalTime, service, status)
+    values (1, '2027-01-11 08:00', '2027-01-11 12:00', 'economy', 'scheduled');
+    set @trip_id = last_insert_id();
+
+    insert into trip_stop (idTrip, idRouteStop, scheduledArrival, scheduledDeparture)
+    values (@trip_id, 1, '2027-01-11 08:00', '2027-01-11 08:00');
+    set @mid = last_insert_id();
+
+    insert into trip_stop (idTrip, idRouteStop, scheduledArrival, scheduledDeparture)
+    values (@trip_id, 2, '2027-01-11 10:00', '2027-01-11 10:10');
+    set @vall = last_insert_id();
+
+    insert into trip_stop (idTrip, idRouteStop, scheduledArrival, scheduledDeparture)
+    values (@trip_id, 3, '2027-01-11 12:00', '2027-01-11 12:00');
+    set @cun = last_insert_id();
+
+    -- allowed since seat 5 is available again at Vall.
+    insert into ticket (idTrip, idOriginStop, idDestinationStop, passenger, seatNumber, discount, finalPrice, status)
+    values (@trip_id, @mid, @vall, 'Passenger 1', 5, 'none', 1600, 'issued');
+    set @ticket_id = last_insert_id();
+
+    insert into ticket (idTrip, idOriginStop, idDestinationStop, passenger, seatNumber, discount, finalPrice, status)
+    values (@trip_id, @vall, @cun, 'Passenger 2', 5, 'none', 1500, 'confirmed');
+
+    -- allowed ticket
+    update ticket set status = 'confirmed' where id = @ticket_id;
+
+    -- occupied seat
+    insert into ticket (idTrip, idOriginStop, idDestinationStop, passenger, seatNumber, discount, finalPrice, status)
+    values (@trip_id, @mid, @cun, 'Passenger 3', 5, 'none', 3100, 'issued');
+
+    update ticket set idDestinationStop = @cun where id = @ticket_id;
+
+    -- confirmed seats
+    select passenger, seatNumber, idOriginStop, idDestinationStop, status
+    from ticket 
+    where idTrip = @trip_id 
+    order by id;
+
+    rollback;
